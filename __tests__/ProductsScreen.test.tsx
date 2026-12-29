@@ -67,7 +67,7 @@ describe('ProductsScreen', () => {
       finish = resolve;
     }));
     renderProducts();
-    expect(screen.getByLabelText('Loading products')).toBeTruthy();
+    expect(await screen.findByLabelText('Loading products')).toBeTruthy();
     await act(async () => {
       finish(await jsonResponse([]));
     });

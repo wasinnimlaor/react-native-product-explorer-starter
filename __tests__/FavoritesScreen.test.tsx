@@ -1,7 +1,12 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
-import { FavoritesProvider, useFavorites } from '../src/favorites/FavoritesContext';
+import {
+  FAVORITES_STORAGE_KEY,
+  FavoritesProvider,
+  useFavorites,
+} from '../src/favorites/FavoritesContext';
 import FavoritesScreen from '../src/screens/FavoritesScreen';
 import ProductDetailScreen from '../src/screens/ProductDetailScreen';
 import { Product } from '../src/types/product';
@@ -43,6 +48,14 @@ function jsonResponse(body: unknown) {
   });
 }
 
+async function renderFavoritesHook() {
+  const hook = renderHook(() => useFavorites(), { wrapper: FavoritesProvider });
+  await waitFor(() => {
+    expect(hook.result.current).not.toBeNull();
+  });
+  return hook;
+}
+
 describe('favorites', () => {
   const fetchMock = jest.fn();
 
@@ -55,8 +68,8 @@ describe('favorites', () => {
     notifyManager.setScheduler(act);
   });
 
-  it('adding and removing a favorite updates application state', () => {
-    const { result } = renderHook(() => useFavorites(), { wrapper: FavoritesProvider });
+  it('adding and removing a favorite updates application state', async () => {
+    const { result } = await renderFavoritesHook();
 
     expect(result.current.favoriteIds).toEqual([]);
     expect(result.current.isFavorite(productA.id)).toBe(false);
@@ -70,8 +83,8 @@ describe('favorites', () => {
     expect(result.current.isFavorite(productA.id)).toBe(false);
   });
 
-  it('stores each product only once', () => {
-    const { result } = renderHook(() => useFavorites(), { wrapper: FavoritesProvider });
+  it('stores each product only once', async () => {
+    const { result } = await renderFavoritesHook();
 
     act(() => {
       result.current.addFavorite(productA.id);
@@ -83,6 +96,25 @@ describe('favorites', () => {
 
     act(() => result.current.removeFavorite(productA.id));
     expect(result.current.favoriteIds).toEqual([]);
+  });
+
+  it('restores favorites after remounting the provider', async () => {
+    const first = await renderFavoritesHook();
+
+    act(() => first.result.current.addFavorite(productA.id));
+    expect(first.result.current.favoriteIds).toEqual([productA.id]);
+
+    await waitFor(async () => {
+      expect(await AsyncStorage.getItem(FAVORITES_STORAGE_KEY)).toBe(
+        JSON.stringify([productA.id]),
+      );
+    });
+
+    first.unmount();
+
+    const second = await renderFavoritesHook();
+    expect(second.result.current.favoriteIds).toEqual([productA.id]);
+    expect(second.result.current.isFavorite(productA.id)).toBe(true);
   });
 
   it('keeps favorite status while moving between detail and favorites', async () => {
@@ -117,6 +149,14 @@ describe('favorites', () => {
 
     view.rerender(<Scenario screen="favorites" />);
     fireEvent.press(screen.getByRole('button', { name: 'Remove Product A from favorites' }));
+    expect(screen.getByText('Product A')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByText('Product A')).toBeTruthy();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Remove Product A from favorites' }));
+    fireEvent.press(
+      screen.getByRole('button', { name: 'Confirm remove Product A from favorites' }),
+    );
     expect(screen.getByText('No favorite products.')).toBeTruthy();
     expect(screen.queryByText('Product A')).toBeNull();
 

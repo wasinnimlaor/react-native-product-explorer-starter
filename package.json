@@ -35,6 +35,12 @@
   },
   "jest": {
     "preset": "jest-expo",
+    "setupFiles": [
+      "<rootDir>/jest.setup.js"
+    ],
+    "setupFilesAfterEnv": [
+      "<rootDir>/jest.setupAfterEnv.js"
+    ],
     "moduleNameMapper": {
       "\\.svg$": "<rootDir>/__mocks__/svgMock.js"
     },
