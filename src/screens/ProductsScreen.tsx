@@ -32,7 +32,7 @@ const ProductsScreen = () => {
     );
   }
 
-  if (isError) {
+  if (isError && !data) {
     return (
       <View style={styles.centered}>
         <Text>Could not load products.</Text>

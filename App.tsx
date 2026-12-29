@@ -5,6 +5,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { HomeTabParams, RootStackParams } from './src/navigation/types';
+import ProductDetailScreen from './src/screens/ProductDetailScreen';
 import ProductsScreen from './src/screens/ProductsScreen';
 
 const queryClient = new QueryClient({
@@ -23,7 +24,6 @@ function Placeholder({ title }: { title: string }) {
   </View>;
 }
 function FavoritesScreen() { return <Placeholder title="Favorites" />; }
-function ProductDetailScreen() { return <Placeholder title="Product Detail" />; }
 function HomeTabs() {
   return <Tabs.Navigator screenOptions={{ headerShown: false }}>
     <Tabs.Screen name="Products" component={ProductsScreen} />

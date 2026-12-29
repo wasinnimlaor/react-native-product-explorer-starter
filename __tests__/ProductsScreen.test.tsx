@@ -2,14 +2,16 @@ import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { RefreshControl } from 'react-native';
-import { ProductsScreen } from '../src/screens/ProductsScreen';
+import ProductsScreen from '../src/screens/ProductsScreen';
 import { Product } from '../src/types/product';
+
+const mockNavigate = jest.fn();
 
 jest.mock('@react-navigation/native', () => {
   const actual = jest.requireActual('@react-navigation/native');
   return {
     ...actual,
-    useNavigation: () => ({ navigate: jest.fn() }),
+    useNavigation: () => ({ navigate: mockNavigate }),
   };
 });
 
@@ -51,6 +53,7 @@ describe('ProductsScreen', () => {
 
   beforeEach(() => {
     fetchMock.mockReset();
+    mockNavigate.mockReset();
     globalThis.fetch = fetchMock as typeof fetch;
     notifyManager.setScheduler(act);
   });
@@ -72,6 +75,16 @@ describe('ProductsScreen', () => {
     renderProducts();
     expect(await screen.findByText('Test Jacket')).toBeTruthy();
     expect(screen.getByText('$12.50')).toBeTruthy();
+  });
+
+  it('opens the detail screen for the product that was pressed', async () => {
+    fetchMock.mockReturnValue(jsonResponse([
+      product,
+      { ...product, id: 2, title: 'Other Shirt', price: 8 },
+    ]));
+    renderProducts();
+    fireEvent.press(await screen.findByRole('button', { name: /Other Shirt/ }));
+    expect(mockNavigate).toHaveBeenCalledWith('ProductDetail', { productId: 2 });
   });
 
   it('shows a message when no products are available', async () => {
