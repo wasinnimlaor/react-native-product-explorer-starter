@@ -1,7 +1,8 @@
 import React, { ReactNode } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Product } from '../types/product';
 import { colors, spacing, touchTarget, type } from '../theme';
+import ProductImage from './ProductImage';
 import StarIcon from './StarIcon';
 
 type ProductListItemProps = {
@@ -14,7 +15,12 @@ type ProductListItemProps = {
 const ProductListItem = ({ product, onPress, isFavorite = false, trailing }: ProductListItemProps) => {
   const content = (
     <>
-      <Image source={{ uri: product.image }} style={styles.image} />
+      <ProductImage
+        accessibilityLabel={product.title}
+        placeholderSize={32}
+        style={styles.image}
+        uri={product.image}
+      />
       <View style={styles.text}>
         <Text style={styles.title}>{product.title}</Text>
         <Text style={styles.price}>${product.price.toFixed(2)}</Text>
@@ -80,7 +86,6 @@ const styles = StyleSheet.create({
     height: 72,
     borderRadius: 8,
     backgroundColor: colors.background,
-    resizeMode: 'contain',
   },
   text: {
     flex: 1,

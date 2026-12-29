@@ -1,6 +1,7 @@
 import { RouteProp, useRoute } from '@react-navigation/native';
 import React from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import ProductImage from '../components/ProductImage';
 import { ErrorState, LoadingState } from '../components/ScreenState';
 import StarIcon from '../components/StarIcon';
 import { useFavorites } from '../favorites/FavoritesContext';
@@ -38,10 +39,11 @@ const ProductDetailScreen = () => {
 
   return (
     <ScrollView contentContainerStyle={styles.content} style={styles.screen}>
-      <Image
+      <ProductImage
         accessibilityLabel={product.title}
-        source={{ uri: product.image }}
+        placeholderSize={64}
         style={styles.image}
+        uri={product.image}
       />
       <View style={styles.titleRow}>
         <Text style={styles.title}>{product.title}</Text>
@@ -91,7 +93,6 @@ const styles = StyleSheet.create({
     height: 280,
     borderRadius: 12,
     backgroundColor: colors.surface,
-    resizeMode: 'contain',
   },
   titleRow: {
     flexDirection: 'row',
