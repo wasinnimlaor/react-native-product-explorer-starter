@@ -1,12 +1,20 @@
-import React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { HomeTabParams, RootStackParams } from './src/navigation/types';
+import ProductsScreen from './src/screens/ProductsScreen';
 
-type RootStackParams = { Home: undefined; ProductDetail: { productId: number } };
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { retry: 1 },
+  },
+});
+
 const Stack = createNativeStackNavigator<RootStackParams>();
-const Tabs = createBottomTabNavigator();
+const Tabs = createBottomTabNavigator<HomeTabParams>();
 
 function Placeholder({ title }: { title: string }) {
   return <View style={styles.container}>
@@ -14,7 +22,6 @@ function Placeholder({ title }: { title: string }) {
     <Text>Implement this screen as part of the assignment.</Text>
   </View>;
 }
-function ProductsScreen() { return <Placeholder title="Products" />; }
 function FavoritesScreen() { return <Placeholder title="Favorites" />; }
 function ProductDetailScreen() { return <Placeholder title="Product Detail" />; }
 function HomeTabs() {
@@ -24,10 +31,16 @@ function HomeTabs() {
   </Tabs.Navigator>;
 }
 export default function App() {
-  return <NavigationContainer><Stack.Navigator>
-    <Stack.Screen name="Home" component={HomeTabs} options={{ headerShown: false }} />
-    <Stack.Screen name="ProductDetail" component={ProductDetailScreen} options={{ title: 'Product Detail' }} />
-  </Stack.Navigator></NavigationContainer>;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <NavigationContainer>
+        <Stack.Navigator>
+          <Stack.Screen name="Home" component={HomeTabs} options={{ headerShown: false }} />
+          <Stack.Screen name="ProductDetail" component={ProductDetailScreen} options={{ title: 'Product Detail' }} />
+        </Stack.Navigator>
+      </NavigationContainer>
+    </QueryClientProvider>
+  );
 }
 const styles = StyleSheet.create({
   container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, gap: 12 },

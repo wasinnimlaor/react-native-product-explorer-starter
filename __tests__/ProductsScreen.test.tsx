@@ -1,0 +1,109 @@
+import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import React from 'react';
+import { RefreshControl } from 'react-native';
+import { ProductsScreen } from '../src/screens/ProductsScreen';
+import { Product } from '../src/types/product';
+
+jest.mock('@react-navigation/native', () => {
+  const actual = jest.requireActual('@react-navigation/native');
+  return {
+    ...actual,
+    useNavigation: () => ({ navigate: jest.fn() }),
+  };
+});
+
+const product: Product = {
+  id: 1,
+  title: 'Test Jacket',
+  price: 12.5,
+  description: 'Warm',
+  category: 'clothing',
+  image: 'https://example.com/jacket.png',
+};
+
+function jsonResponse(body: unknown, ok = true, status = 200) {
+  return Promise.resolve({
+    ok,
+    status,
+    json: async () => body,
+  });
+}
+
+function renderProducts() {
+  const client = new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false,
+        gcTime: Infinity,
+      },
+    },
+  });
+  return render(
+    <QueryClientProvider client={client}>
+      <ProductsScreen />
+    </QueryClientProvider>,
+  );
+}
+
+describe('ProductsScreen', () => {
+  const fetchMock = jest.fn();
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    globalThis.fetch = fetchMock as typeof fetch;
+    notifyManager.setScheduler(act);
+  });
+
+  it('shows a loading indicator while the first request is in flight', async () => {
+    let finish: (response: Awaited<ReturnType<typeof jsonResponse>>) => void = () => undefined;
+    fetchMock.mockReturnValue(new Promise((resolve) => {
+      finish = resolve;
+    }));
+    renderProducts();
+    expect(screen.getByLabelText('Loading products')).toBeTruthy();
+    await act(async () => {
+      finish(await jsonResponse([]));
+    });
+  });
+
+  it('renders a product title and price', async () => {
+    fetchMock.mockReturnValue(jsonResponse([product]));
+    renderProducts();
+    expect(await screen.findByText('Test Jacket')).toBeTruthy();
+    expect(screen.getByText('$12.50')).toBeTruthy();
+  });
+
+  it('shows a message when no products are available', async () => {
+    fetchMock.mockReturnValue(jsonResponse([]));
+    renderProducts();
+    expect(await screen.findByText('No products available.')).toBeTruthy();
+  });
+
+  it('shows an error and retries a failed load', async () => {
+    fetchMock
+      .mockReturnValueOnce(jsonResponse({}, false, 500))
+      .mockReturnValueOnce(jsonResponse([product]));
+    renderProducts();
+    expect(await screen.findByText('Could not load products.')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Test Jacket')).toBeTruthy();
+  });
+
+  it('keeps the previous list when a refresh fails', async () => {
+    fetchMock
+      .mockReturnValueOnce(jsonResponse([product]))
+      .mockReturnValueOnce(jsonResponse({}, false, 500));
+    const view = renderProducts();
+    expect(await screen.findByText('Test Jacket')).toBeTruthy();
+
+    const control = view.UNSAFE_getByType(RefreshControl);
+    control.props.onRefresh();
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+    expect(screen.getByText('Test Jacket')).toBeTruthy();
+    expect(screen.queryByText('Could not load products.')).toBeNull();
+  });
+});
