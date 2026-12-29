@@ -83,13 +83,26 @@ describe('ProductDetailScreen', () => {
     expect(screen.queryByText('Warm jacket')).toBeNull();
   });
 
+  it('shows a placeholder when the product image fails to load', async () => {
+    mockUseRoute.mockReturnValue({ params: { productId: jacket.id } });
+    fetchMock.mockReturnValue(jsonResponse([jacket]));
+    renderDetail();
+
+    fireEvent(await screen.findByTestId('product-image'), 'error');
+    expect(screen.getByTestId('product-image-placeholder')).toBeTruthy();
+    expect(screen.getByLabelText('Test Jacket image unavailable')).toBeTruthy();
+    expect(screen.getByText('Warm jacket')).toBeTruthy();
+  });
+
   it('toggles the favorite button', async () => {
     mockUseRoute.mockReturnValue({ params: { productId: jacket.id } });
     fetchMock.mockReturnValue(jsonResponse([jacket]));
     renderDetail();
 
-    const favorite = await screen.findByRole('button', { name: 'Add to favorites' });
-    fireEvent.press(favorite);
+    fireEvent.press(await screen.findByRole('button', { name: 'Add to favorites' }));
     expect(screen.getByRole('button', { name: 'Remove from favorites' })).toBeTruthy();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Remove from favorites' }));
+    expect(screen.getByRole('button', { name: 'Add to favorites' })).toBeTruthy();
   });
 });

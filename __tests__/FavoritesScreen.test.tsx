@@ -55,6 +55,21 @@ describe('favorites', () => {
     notifyManager.setScheduler(act);
   });
 
+  it('adding and removing a favorite updates application state', () => {
+    const { result } = renderHook(() => useFavorites(), { wrapper: FavoritesProvider });
+
+    expect(result.current.favoriteIds).toEqual([]);
+    expect(result.current.isFavorite(productA.id)).toBe(false);
+
+    act(() => result.current.addFavorite(productA.id));
+    expect(result.current.favoriteIds).toEqual([productA.id]);
+    expect(result.current.isFavorite(productA.id)).toBe(true);
+
+    act(() => result.current.removeFavorite(productA.id));
+    expect(result.current.favoriteIds).toEqual([]);
+    expect(result.current.isFavorite(productA.id)).toBe(false);
+  });
+
   it('stores each product only once', () => {
     const { result } = renderHook(() => useFavorites(), { wrapper: FavoritesProvider });
 

@@ -73,11 +73,23 @@ describe('ProductsScreen', () => {
     });
   });
 
-  it('renders a product title and price', async () => {
-    fetchMock.mockReturnValue(jsonResponse([product]));
+  it('displays products returned by a mocked API response', async () => {
+    const shirt: Product = {
+      ...product,
+      id: 2,
+      title: 'Other Shirt',
+      price: 8,
+      image: 'https://example.com/shirt.png',
+    };
+    fetchMock.mockReturnValue(jsonResponse([product, shirt]));
     renderProducts();
-    expect(await screen.findByText('Test Jacket')).toBeTruthy();
+
+    expect(await screen.findByTestId('products-list')).toBeTruthy();
+    expect(screen.getByText('Test Jacket')).toBeTruthy();
     expect(screen.getByText('$12.50')).toBeTruthy();
+    expect(screen.getByText('Other Shirt')).toBeTruthy();
+    expect(screen.getByText('$8.00')).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledWith('https://fakestoreapi.com/products');
   });
 
   it('opens the detail screen for the product that was pressed', async () => {
@@ -94,6 +106,23 @@ describe('ProductsScreen', () => {
     fetchMock.mockReturnValue(jsonResponse([]));
     renderProducts();
     expect(await screen.findByText('No products available.')).toBeTruthy();
+  });
+
+  it('shows a placeholder when a product image fails to load', async () => {
+    fetchMock.mockReturnValue(jsonResponse([product]));
+    renderProducts();
+    fireEvent(await screen.findByTestId('product-image'), 'error');
+    expect(screen.getByTestId('product-image-placeholder')).toBeTruthy();
+    expect(screen.getByLabelText('Test Jacket image unavailable')).toBeTruthy();
+  });
+
+  it('shows an error state when the API request fails', async () => {
+    fetchMock.mockReturnValue(jsonResponse({}, false, 500));
+    renderProducts();
+
+    expect(await screen.findByText('Could not load products.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+    expect(screen.queryByTestId('products-list')).toBeNull();
   });
 
   it('shows an error and retries a failed load', async () => {
