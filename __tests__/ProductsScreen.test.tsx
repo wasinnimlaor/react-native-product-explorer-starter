@@ -2,6 +2,7 @@ import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { RefreshControl } from 'react-native';
+import { FavoritesProvider } from '../src/favorites/FavoritesContext';
 import ProductsScreen from '../src/screens/ProductsScreen';
 import { Product } from '../src/types/product';
 
@@ -43,7 +44,9 @@ function renderProducts() {
   });
   return render(
     <QueryClientProvider client={client}>
-      <ProductsScreen />
+      <FavoritesProvider>
+        <ProductsScreen />
+      </FavoritesProvider>
     </QueryClientProvider>,
   );
 }

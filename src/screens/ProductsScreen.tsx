@@ -2,18 +2,13 @@ import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { CompositeNavigationProp, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, Text } from 'react-native';
 import ProductListItem from '../components/ProductListItem';
+import { ErrorState, LoadingState } from '../components/ScreenState';
+import { useFavorites } from '../favorites/FavoritesContext';
 import { useProducts } from '../hooks/useProducts';
 import { HomeTabParams, RootStackParams } from '../navigation/types';
+import { colors, spacing, type } from '../theme';
 
 type ProductsNavigation = CompositeNavigationProp<
   BottomTabNavigationProp<HomeTabParams, 'Products'>,
@@ -22,25 +17,15 @@ type ProductsNavigation = CompositeNavigationProp<
 
 const ProductsScreen = () => {
   const navigation = useNavigation<ProductsNavigation>();
+  const { isFavorite } = useFavorites();
   const { data, isPending, isError, isRefetching, refetch } = useProducts();
 
   if (isPending) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator accessibilityLabel="Loading products" size="large" />
-      </View>
-    );
+    return <LoadingState label="Loading products" />;
   }
 
   if (isError && !data) {
-    return (
-      <View style={styles.centered}>
-        <Text>Could not load products.</Text>
-        <Pressable accessibilityRole="button" onPress={() => refetch()} style={styles.retry}>
-          <Text style={styles.retryLabel}>Retry</Text>
-        </Pressable>
-      </View>
-    );
+    return <ErrorState message="Could not load products." onRetry={() => refetch()} />;
   }
 
   const products = data ?? [];
@@ -51,49 +36,49 @@ const ProductsScreen = () => {
 
   return (
     <FlatList
-      contentContainerStyle={products.length > 0 ? undefined : styles.emptyList}
+      contentContainerStyle={[styles.list, products.length === 0 && styles.emptyList]}
       data={products}
       keyExtractor={(item) => String(item.id)}
-      ListEmptyComponent={<Text>No products available.</Text>}
+      ListEmptyComponent={<Text style={styles.empty}>No products available.</Text>}
       refreshControl={
         <RefreshControl
+          colors={[colors.accent]}
           onRefresh={() => refetch()}
           refreshing={isRefetching}
+          tintColor={colors.accent}
         />
       }
       renderItem={({ item }) => (
         <ProductListItem
+          isFavorite={isFavorite(item.id)}
           onPress={() => onNavigateToProductDetail(item.id)}
           product={item}
         />
       )}
+      style={styles.screen}
       testID="products-list"
     />
   );
-}
+};
 
 export default ProductsScreen;
 
 const styles = StyleSheet.create({
-  centered: {
+  screen: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-    gap: 12,
+    backgroundColor: colors.background,
+  },
+  list: {
+    padding: spacing.lg,
+    gap: spacing.md,
   },
   emptyList: {
     flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 20,
   },
-  retry: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  retryLabel: {
-    fontSize: 16,
-    fontWeight: '600',
+  empty: {
+    ...type.body,
+    textAlign: 'center',
   },
 });

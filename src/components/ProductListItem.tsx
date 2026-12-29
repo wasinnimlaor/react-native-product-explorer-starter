@@ -1,24 +1,52 @@
-import React from 'react';
+import React, { ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Product } from '../types/product';
+import { colors, spacing, touchTarget, type } from '../theme';
+import StarIcon from './StarIcon';
 
 type ProductListItemProps = {
   product: Product;
   onPress: () => void;
+  isFavorite?: boolean;
+  trailing?: ReactNode;
 };
 
-const ProductListItem = ({ product, onPress }: ProductListItemProps) => {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={styles.row}
-    >
+const ProductListItem = ({ product, onPress, isFavorite = false, trailing }: ProductListItemProps) => {
+  const content = (
+    <>
       <Image source={{ uri: product.image }} style={styles.image} />
       <View style={styles.text}>
         <Text style={styles.title}>{product.title}</Text>
         <Text style={styles.price}>${product.price.toFixed(2)}</Text>
       </View>
+      {isFavorite ? <StarIcon filled /> : null}
+    </>
+  );
+
+  if (trailing) {
+    return (
+      <View style={styles.card}>
+        <Pressable
+          accessibilityHint={isFavorite ? 'Favorited' : undefined}
+          accessibilityRole="button"
+          onPress={onPress}
+          style={({ pressed }) => [styles.main, pressed && styles.pressed]}
+        >
+          {content}
+        </Pressable>
+        {trailing}
+      </View>
+    );
+  }
+
+  return (
+    <Pressable
+      accessibilityHint={isFavorite ? 'Favorited' : undefined}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+    >
+      {content}
     </Pressable>
   );
 };
@@ -26,27 +54,42 @@ const ProductListItem = ({ product, onPress }: ProductListItemProps) => {
 export default ProductListItem;
 
 const styles = StyleSheet.create({
-  row: {
+  card: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    gap: spacing.md,
+    minHeight: touchTarget,
+    padding: spacing.lg,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  main: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: touchTarget,
+  },
+  pressed: {
+    opacity: 0.75,
   },
   image: {
-    width: 64,
-    height: 64,
+    width: 72,
+    height: 72,
+    borderRadius: 8,
+    backgroundColor: colors.background,
     resizeMode: 'contain',
   },
   text: {
     flex: 1,
-    gap: 4,
+    gap: spacing.xs,
   },
   title: {
-    fontSize: 16,
-    fontWeight: '600',
+    ...type.bodyStrong,
   },
   price: {
-    fontSize: 14,
+    ...type.price,
   },
 });

@@ -1,6 +1,7 @@
 import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
+import { FavoritesProvider } from '../src/favorites/FavoritesContext';
 import ProductDetailScreen from '../src/screens/ProductDetailScreen';
 import { Product } from '../src/types/product';
 
@@ -51,7 +52,9 @@ function renderDetail() {
   });
   return render(
     <QueryClientProvider client={client}>
-      <ProductDetailScreen />
+      <FavoritesProvider>
+        <ProductDetailScreen />
+      </FavoritesProvider>
     </QueryClientProvider>,
   );
 }

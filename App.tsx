@@ -3,10 +3,15 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import ProductsIcon from './src/assets/products-icon.svg';
+import StarIcon from './src/components/StarIcon';
+import { FavoritesProvider } from './src/favorites/FavoritesContext';
 import { HomeTabParams, RootStackParams } from './src/navigation/types';
+import FavoritesScreen from './src/screens/FavoritesScreen';
 import ProductDetailScreen from './src/screens/ProductDetailScreen';
 import ProductsScreen from './src/screens/ProductsScreen';
+import { colors } from './src/theme';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -17,32 +22,80 @@ const queryClient = new QueryClient({
 const Stack = createNativeStackNavigator<RootStackParams>();
 const Tabs = createBottomTabNavigator<HomeTabParams>();
 
-function Placeholder({ title }: { title: string }) {
-  return <View style={styles.container}>
-    <Text style={styles.title}>{title}</Text>
-    <Text>Implement this screen as part of the assignment.</Text>
-  </View>;
-}
-function FavoritesScreen() { return <Placeholder title="Favorites" />; }
+const headerOptions = {
+  headerStyle: { backgroundColor: colors.surface },
+  headerTintColor: colors.accent,
+  headerTitleStyle: {
+    fontSize: 18,
+    fontWeight: '700' as const,
+    color: colors.text,
+  },
+  headerShadowVisible: false,
+};
+
 function HomeTabs() {
-  return <Tabs.Navigator screenOptions={{ headerShown: false }}>
-    <Tabs.Screen name="Products" component={ProductsScreen} />
-    <Tabs.Screen name="Favorites" component={FavoritesScreen} />
-  </Tabs.Navigator>;
-}
-export default function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <NavigationContainer>
-        <Stack.Navigator>
-          <Stack.Screen name="Home" component={HomeTabs} options={{ headerShown: false }} />
-          <Stack.Screen name="ProductDetail" component={ProductDetailScreen} options={{ title: 'Product Detail' }} />
-        </Stack.Navigator>
-      </NavigationContainer>
-    </QueryClientProvider>
+    <Tabs.Navigator
+      screenOptions={{
+        ...headerOptions,
+        sceneStyle: { backgroundColor: colors.background },
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.textSecondary,
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+          minHeight: 56,
+        },
+        tabBarItemStyle: { minHeight: 48, paddingTop: 4 },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+      }}
+    >
+      <Tabs.Screen
+        component={ProductsScreen}
+        name="Products"
+        options={{
+          title: 'Products',
+          tabBarLabel: 'Products',
+          tabBarIcon: ({ color, size }) => (
+            <ProductsIcon fill={color} height={size} width={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        component={FavoritesScreen}
+        name="Favorites"
+        options={{
+          title: 'Favorites',
+          tabBarLabel: 'Favorites',
+          tabBarIcon: ({ color, size }) => <StarIcon color={color} filled size={size} />,
+        }}
+      />
+    </Tabs.Navigator>
   );
 }
-const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, gap: 12 },
-  title: { fontSize: 24, fontWeight: 'bold' },
-});
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <QueryClientProvider client={queryClient}>
+        <FavoritesProvider>
+          <NavigationContainer>
+            <Stack.Navigator
+              screenOptions={{
+                ...headerOptions,
+                contentStyle: { backgroundColor: colors.background },
+              }}
+            >
+              <Stack.Screen name="Home" component={HomeTabs} options={{ headerShown: false }} />
+              <Stack.Screen
+                name="ProductDetail"
+                component={ProductDetailScreen}
+                options={{ title: 'Product Detail' }}
+              />
+            </Stack.Navigator>
+          </NavigationContainer>
+        </FavoritesProvider>
+      </QueryClientProvider>
+    </SafeAreaProvider>
+  );
+}
